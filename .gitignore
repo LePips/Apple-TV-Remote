@@ -1,0 +1,27 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Xcode
+/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult/
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+
+# Local app bundles and signing files
+/dist/
+*.app/
+*.p12
+*.mobileprovision
+*.provisionprofile
+
+# Local editor settings
+.vscode/
+
+# macOS
+.DS_Store
+._*
