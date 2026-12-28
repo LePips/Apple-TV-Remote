@@ -1,5 +1,41 @@
 import AppKit
 
+/// The face handles presses for both targets, including holding a button down.
+@MainActor
+final class SideButtonView: NSImageView {
+    let button: SideButton
+    private var buttonState: (opacity: CGFloat, pressed: Bool) = (0, false)
+
+    init(_ button: SideButton, frame: CGRect) {
+        self.button = button
+        super.init(frame: frame)
+        setAccessibilityElement(false)
+        image = NSImage(systemSymbolName: button.symbol, accessibilityDescription: nil)
+        symbolConfiguration = .init(pointSize: frame.height * 0.44, weight: .medium)
+        contentTintColor = .white
+        wantsLayer = true
+        layer?.cornerRadius = frame.height / 2
+        layer?.borderColor = NSColor.white.withAlphaComponent(0.35).cgColor
+        layer?.borderWidth = 0.8
+        alphaValue = 0
+    }
+
+    required init?(coder: NSCoder) { fatalError("Use init(_:frame:)") }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func update(visible: Bool, highlighted: Bool, pressed: Bool) {
+        let opacity: CGFloat = pressed || highlighted ? 1 : visible ? 0.72 : 0
+        // Mouse moves and contact samples can arrive faster than the fade.
+        guard buttonState != (opacity, pressed) else { return }
+        buttonState = (opacity, pressed)
+        layer?.backgroundColor = NSColor(white: pressed ? 0.06 : 0.18, alpha: 1).cgColor
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = pressed || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.16
+            animator().alphaValue = opacity
+        }
+    }
+}
+
 /// Draw the hardware at the backing resolution, including the engraved symbols.
 @MainActor
 struct RemoteFace {
@@ -65,10 +101,9 @@ struct RemoteFace {
 
     func draw() {
         if model == .clickpad { silver() } else { glass() }
-        for (key, frame) in model.controls {
+        for (key, frame) in model.frontControls {
             switch key {
             case .louder, .quieter, .power: continue
-            case .siri where model == .clickpad: continue
             default: roundButton(key, frame: frame)
             }
         }
@@ -86,10 +121,13 @@ struct RemoteFace {
     }
 
     private func silver() {
-        let side = NSBezierPath(roundedRect: CGRect(x: 278, y: 171, width: pressed.contains(.siri) ? 5 : 9, height: 120),
-                                xRadius: 4, yRadius: 4)
-        shade(side, [233, 180, 220])
-        stroke(side, gray(160), 0.7)
+        for button in model.sideButtons {
+            let frame = button.frame
+            let cap = CGRect(x: frame.midX, y: frame.minY, width: pressed.contains(button.key) ? 5 : 9, height: frame.height)
+            let side = NSBezierPath(roundedRect: cap, xRadius: 4, yRadius: 4)
+            shade(side, [233, 180, 220])
+            stroke(side, gray(160), 0.7)
+        }
         let body = NSBezierPath(roundedRect: CGRect(x: 0.6, y: 0.6, width: 281.5, height: 1096.8),
                                 xRadius: 53, yRadius: 53)
         shade(body, [241, 227, 212, 188, 157], diagonal: true)

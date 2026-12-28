@@ -81,3 +81,26 @@ import Testing
     #expect(glass.isPad(CGPoint(x: 25, y: 110)))
     #expect(!glass.isPad(CGPoint(x: 80, y: 349)))
 }
+
+@Test func sideButtonsHaveAlternateTargetsOutsideTheBody() throws {
+    let silver = RemoteModel.clickpad
+    let button = try #require(silver.sideButtons.first)
+    #expect(button.key == .siri)
+    #expect(button.target.minX > silver.size.width)
+    #expect(button.target.maxX <= silver.canvasWidth)
+    #expect(button.target.midY == button.frame.midY)
+    for width: CGFloat in [140, 170, 200] {
+        let scale = width / silver.size.width
+        #expect(button.target.width * scale >= 30)
+        for frame in [button.frame, button.target] {
+            let center = CGPoint(x: (frame.midX * scale).rounded() / scale,
+                                 y: (frame.midY * scale).rounded() / scale)
+            #expect(silver.key(at: center) == .siri)
+            #expect(!silver.isPad(center))
+        }
+    }
+    #expect(silver.key(at: CGPoint(x: button.target.midX, y: button.target.maxY + 5)) == nil)
+    #expect(RemoteModel.touch.sideButtons.isEmpty)
+    #expect(RemoteModel.touch.canvasWidth == RemoteModel.touch.size.width)
+    #expect(RemoteModel.touch.key(at: CGPoint(x: 80, y: 469)) == .siri)
+}

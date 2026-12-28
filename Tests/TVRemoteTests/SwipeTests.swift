@@ -2,6 +2,40 @@ import Foundation
 import Testing
 @testable import TVRemote
 
+@Test(arguments: RemoteModel.allCases)
+func optionSwipeTracksThePointerWithoutClicking(_ model: RemoteModel) {
+    var input = PadInput.idle
+    let center = CGPoint(x: model.surface.midX, y: model.surface.midY)
+    let edge = CGPoint(x: model.surface.maxX - 3, y: center.y)
+    #expect(input.hover(at: center, optionHeld: false, on: model) == nil)
+    #expect(input.hover(at: center, optionHeld: true, on: model) == .begin(CGPoint(x: 112, y: 112)))
+    #expect(input.hover(at: edge, optionHeld: true, on: model) == .move(model.padPoint(edge)))
+    #expect(input.hover(at: edge, optionHeld: false, on: model) == .lift)
+    #expect(input.hover(at: edge, optionHeld: false, on: model) == nil)
+    #expect(input == .idle)
+}
+
+@Test(arguments: RemoteModel.allCases)
+func holdingOptionAcrossPadBoundariesStartsSeparateSwipes(_ model: RemoteModel) {
+    var input = PadInput.idle
+    let edge = CGPoint(x: model.surface.midX, y: model.surface.minY + 5)
+    let outside = model == .clickpad ? CGPoint(x: 25, y: 110) : CGPoint(x: 80, y: 349)
+    #expect(input.hover(at: outside, optionHeld: true, on: model) == nil)
+    #expect(input.hover(at: edge, optionHeld: true, on: model) == .begin(model.padPoint(edge)))
+    #expect(input.hover(at: outside, optionHeld: true, on: model) == .lift)
+    #expect(input.hover(at: edge, optionHeld: true, on: model) == .begin(model.padPoint(edge)))
+    #expect(input.hover(at: nil, optionHeld: true, on: model) == .lift)
+    #expect(input == .idle)
+}
+
+@Test(arguments: [PadInput.drag, .scroll])
+func holdingOptionDoesNotTakeOverAnotherGesture(_ gesture: PadInput) {
+    var input = gesture
+    #expect(input.hover(at: CGPoint(x: 140, y: 200), optionHeld: true, on: .clickpad) == nil)
+    #expect(input.hover(at: nil, optionHeld: false, on: .clickpad) == nil)
+    #expect(input == gesture)
+}
+
 @Test(arguments: SwipeDirection.allCases)
 func nativeSwipesHaveOrderedContactSamples(_ direction: SwipeDirection) {
     var path = direction.stroke

@@ -4,23 +4,11 @@ import SimulatorInput
 /// Keep following the initial finger if a second finger lands. A change in
 /// the order of the sensor's contact list must not cause a jump across tvOS.
 struct TrackpadGesture {
-    enum Action: Equatable {
-        case begin(CGPoint), move(CGPoint), lift
-
-        @MainActor func send(to remote: Remote) {
-            switch self {
-            case .begin(let point): remote.beginTouch(point)
-            case .move(let point): remote.moveTouch(point)
-            case .lift: remote.lift()
-            }
-        }
-    }
-
     private var finger: Int32?
     private var waitForLift = false
     private var previous: CGPoint?
 
-    mutating func consume(_ frame: TVPadFrame, blocked: Bool) -> Action? {
+    mutating func consume(_ frame: TVPadFrame, blocked: Bool) -> PadAction? {
         if frame.count == 0 {
             waitForLift = false
             return end()
@@ -49,12 +37,12 @@ struct TrackpadGesture {
         return .move(point)
     }
 
-    mutating func interrupt() -> Action? {
+    mutating func interrupt() -> PadAction? {
         if finger != nil { waitForLift = true }
         return end()
     }
 
-    private mutating func end() -> Action? {
+    private mutating func end() -> PadAction? {
         guard finger != nil else { return nil }
         finger = nil
         previous = nil

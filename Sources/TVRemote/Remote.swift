@@ -30,7 +30,7 @@ final class Remote {
     var status: String {
         if let problem { return problem }
         if ready {
-            return trackpad ? "Click to select  ·  Drag to swipe" : "Buttons only. Trackpad unavailable."
+            return trackpad ? "Click to select  ·  Hold Option and move to swipe" : "Buttons only. Trackpad unavailable."
         }
         if target != nil { return "Connecting to tvOS…" }
         if searching { return "Looking for tvOS simulators…" }

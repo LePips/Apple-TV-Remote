@@ -77,22 +77,29 @@ private final class RemoteWindow: NSWindow {
         }
     }
 
+    // Keep the saved position relative to the hardware, excluding hover controls.
+    private func anchor(for model: RemoteModel) -> CGPoint {
+        let bodyWidth = (panel.frame.width * model.size.width / model.canvasWidth).rounded()
+        return CGPoint(x: panel.frame.minX + bodyWidth / 2, y: panel.frame.maxY)
+    }
+
     private func layout(initial: Bool = false) {
         face.cancel()
         let visible = (panel.screen ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1200, height: 800)
         let design = settings.model.size
         let scale = min(settings.width / design.width, (visible.height - 24) / design.height)
-        let size = CGSize(width: (design.width * scale).rounded(), height: (design.height * scale).rounded())
-        var anchor = CGPoint(x: panel.frame.midX, y: panel.frame.maxY)
+        let bodyWidth = (design.width * scale).rounded()
+        let size = CGSize(width: (settings.model.canvasWidth * scale).rounded(), height: (design.height * scale).rounded())
+        var anchor = anchor(for: face.model)
         if initial {
-            anchor = CGPoint(x: visible.maxX - size.width / 2 - 32, y: visible.midY + size.height / 2)
+            anchor = CGPoint(x: visible.maxX - size.width + bodyWidth / 2 - 32, y: visible.midY + size.height / 2)
             if let saved = UserDefaults.standard.string(forKey: "origin") {
                 let point = NSPointFromString(saved)
                 if NSScreen.screens.contains(where: { $0.visibleFrame.contains(point) }) { anchor = point }
             }
         }
         let screen = NSScreen.screens.first { $0.frame.contains(anchor) }?.visibleFrame ?? visible
-        let x = min(max(screen.minX, anchor.x - size.width / 2), screen.maxX - size.width)
+        let x = min(max(screen.minX, anchor.x - bodyWidth / 2), screen.maxX - size.width)
         let y = min(max(screen.minY, anchor.y - size.height), screen.maxY - size.height)
         panel.level = settings.floating ? .floating : .normal
         panel.setFrame(CGRect(origin: CGPoint(x: x, y: y), size: size), display: true)
@@ -102,8 +109,7 @@ private final class RemoteWindow: NSWindow {
     }
 
     func windowDidMove(_ notification: Notification) {
-        let anchor = CGPoint(x: panel.frame.midX, y: panel.frame.maxY)
-        UserDefaults.standard.set(NSStringFromPoint(anchor), forKey: "origin")
+        UserDefaults.standard.set(NSStringFromPoint(anchor(for: settings.model)), forKey: "origin")
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

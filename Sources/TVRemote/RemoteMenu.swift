@@ -186,7 +186,9 @@ final class RemoteMenu: NSObject, NSMenuDelegate {
 
         With TV Remote focused, slide one finger on your Mac trackpad to control the touch surface from anywhere. Press Return to select. Press ⌘T to toggle direct control.
 
-        You can also drag on the on-screen pad. Option-drag for touch without a click.
+        Hold Option and move the pointer across the on-screen pad to swipe without clicking. Release Option or leave the pad to lift. You can also click and drag.
+
+        Move the pointer over the silver remote to reveal the microphone button beside it. Click or hold it for Siri.
 
         Press Shift and an arrow key to swipe in that direction, or right-click and choose Swipe.
 

@@ -1,5 +1,35 @@
 import Foundation
 
+enum PadAction: Equatable {
+    case begin(CGPoint), move(CGPoint), lift
+
+    @MainActor func send(to remote: Remote) {
+        switch self {
+        case .begin(let point): remote.beginTouch(point)
+        case .move(let point): remote.moveTouch(point)
+        case .lift: remote.lift()
+        }
+    }
+}
+
+/// Only one pointer gesture can own the simulator's contact at a time.
+enum PadInput {
+    case idle, option, drag, scroll
+
+    mutating func hover(at point: CGPoint?, optionHeld: Bool, on model: RemoteModel) -> PadAction? {
+        guard self == .idle || self == .option else { return nil }
+        guard optionHeld, let point, model.isPad(point) else {
+            guard self == .option else { return nil }
+            self = .idle
+            return .lift
+        }
+        let position = model.padPoint(point)
+        if self == .option { return .move(position) }
+        self = .option
+        return .begin(position)
+    }
+}
+
 enum SwipeDirection: String, CaseIterable {
     case up, down, left, right
 
